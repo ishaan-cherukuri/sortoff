@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Sortoff: rank anything, two at a time</title>
+    <meta name="description" content="Rank anything by picking between two. Then send it to a friend and see what percent of matchups you agree on. Free, no sign-up." />
+    <meta name="theme-color" content="#F2ECDF" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://sortoff.vercel.app/" />
+    <meta property="og:title" content="Sortoff: rank anything, two at a time" />
+    <meta property="og:description" content="Pick between two until your list is ranked. Send it to a friend and see how much you agree." />
+    <meta property="og:image" content="https://sortoff.vercel.app/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Sortoff: Pepperoni versus Pineapple. Which wins?" />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="bar">
+      <a class="brand" href="/" translate="no">Sortoff</a>
+      <button type="button" class="ghost" id="change">Change list</button>
+    </header>
+
+    <main id="main">
+      <section id="duel" aria-labelledby="title">
+        <p class="banner" id="banner" hidden></p>
+        <h1 id="title" class="title"></h1>
+        <p class="ask" id="ask">Which wins?</p>
+        <div class="ring" id="ring">
+          <button type="button" class="corner red" id="left"></button>
+          <span class="vs" aria-hidden="true">vs</span>
+          <button type="button" class="corner blue" id="right"></button>
+        </div>
+        <div class="meta">
+          <div class="progress" aria-hidden="true"><span id="fill"></span></div>
+          <p class="count" id="count" aria-live="polite"></p>
+          <button type="button" class="ghost small" id="undo">
+            <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14"><path d="M6 3 2 7l4 4M2.5 7H10a4 4 0 0 1 0 8H8" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+            Undo
+          </button>
+        </div>
+        <p class="keys" aria-hidden="true"><kbd>←</kbd> <kbd>→</kbd> to pick · <kbd>Z</kbd> to undo</p>
+      </section>
+
+      <section id="result" hidden aria-labelledby="verdict">
+        <p class="kicker" id="kicker"></p>
+        <h1 class="verdict" id="verdict" tabindex="-1"></h1>
+        <div id="score" class="score" hidden></div>
+        <div id="lists" class="lists"></div>
+
+        <div class="share-box" id="share-box">
+          <label for="name" id="name-label">Your name <span class="muted">(optional, your friend sees it)</span></label>
+          <input id="name" name="nickname" type="text" maxlength="24" autocomplete="nickname" spellcheck="false" placeholder="e.g. Maya…" />
+          <div class="actions">
+            <button type="button" class="primary" id="share"></button>
+            <button type="button" class="secondary" id="image">Save Image</button>
+          </div>
+          <p class="status" id="status" role="status" aria-live="polite"></p>
+          <input class="fallback" id="fallback" type="text" readonly hidden aria-label="Share link" />
+        </div>
+
+        <div class="actions quiet">
+          <button type="button" class="ghost" id="again">Rank Again</button>
+          <button type="button" class="ghost" id="fresh">Rank Something Else</button>
+        </div>
+      </section>
+    </main>
+
+    <dialog id="editor" aria-labelledby="editor-title">
+      <form method="dialog" id="editor-form" novalidate>
+        <div class="dialog-head">
+          <h2 id="editor-title">What are we ranking?</h2>
+          <button type="button" class="ghost small" id="close" aria-label="Close">Close</button>
+        </div>
+        <fieldset class="presets">
+          <legend>Quick picks</legend>
+          <div id="presets" class="chips"></div>
+        </fieldset>
+        <label for="list-title">Title</label>
+        <input id="list-title" name="list-title" type="text" maxlength="80" autocomplete="off" placeholder="e.g. Best Pixar movies…" />
+        <label for="list-items">Items, one per line <span class="muted">(2–40)</span></label>
+        <textarea id="list-items" name="list-items" rows="9" autocomplete="off" placeholder="Paste a list…" aria-describedby="list-help list-error"></textarea>
+        <p class="help" id="list-help"></p>
+        <p class="error" id="list-error" aria-live="polite"></p>
+        <button type="submit" class="primary wide" id="start">Start Ranking</button>
+      </form>
+    </dialog>
+
+    <footer class="foot">
+      <span>Free, no sign-up. Lists live in your link, not on a server.</span>
+      <span>
+        <a href="https://github.com/ishaan-cherukuri/sortoff/issues/new" target="_blank" rel="noopener">Feedback</a>
+        · <a href="https://github.com/ishaan-cherukuri/sortoff" target="_blank" rel="noopener">Source</a>
+      </span>
+    </footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
