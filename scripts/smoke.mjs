@@ -14,6 +14,13 @@ async function session(name, viewport, isMobile) {
   const ctx = await browser.newContext({ viewport, isMobile, hasTouch: isMobile, deviceScaleFactor: 2 });
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
   const page = await ctx.newPage();
+  if (isMobile) {
+    // Capture what the Web Share sheet would receive.
+    await page.addInitScript(() => {
+      navigator.share = (data) => ((window.__shared = data), Promise.resolve());
+      navigator.canShare = () => false;
+    });
+  }
   page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
   page.on('console', (m) => m.type() === 'error' && errors.push(`${name} console: ${m.text()}`));
   return { ctx, page };
@@ -64,10 +71,9 @@ for (const [name, viewport, mobile] of [
     const clip = await page.evaluate(() => navigator.clipboard.readText());
     link = clip.match(/https?:\S+/)[0];
   } else {
-    link = await page.evaluate(() => {
-      // mobile uses navigator.share; read the same link the button would build
-      return null;
-    });
+    await page.locator('#share').click();
+    link = await page.evaluate(() => window.__shared.url);
+    assert.match(await page.evaluate(() => window.__shared.text), /Rank them yourself/);
   }
 
   await page.locator('#fresh').click();
@@ -77,7 +83,6 @@ for (const [name, viewport, mobile] of [
   await page.locator('#start').click();
   assert.match(await page.locator('#list-error').textContent(), /at least 2/);
   await page.locator('.chip', { hasText: 'Superpowers' }).click();
-  await page.locator('#start').click();
   assert.equal(await page.locator('#title').textContent(), 'Superpowers');
   await ctx.close();
 
@@ -94,9 +99,15 @@ for (const [name, viewport, mobile] of [
     assert.match(await friend.page.locator('.pct').textContent(), /^\d+%$/);
     await friend.page.fill('#name', 'Sam');
     await friend.page.waitForTimeout(450); await friend.page.screenshot({ path: `${out}/${name}-6-compare.png`, fullPage: true });
+    const [dl] = await Promise.all([friend.page.waitForEvent('download'), friend.page.locator('#image').click()]);
+    await dl.saveAs(`${out}/${name}-card.png`);
     await friend.page.locator('#share').click();
-    await friend.page.locator('#status').filter({ hasText: 'copied' }).waitFor();
-    const back = (await friend.page.evaluate(() => navigator.clipboard.readText())).match(/https?:\S+/)[0];
+    let back;
+    if (mobile) back = await friend.page.evaluate(() => window.__shared.url);
+    else {
+      await friend.page.locator('#status').filter({ hasText: 'copied' }).waitFor();
+      back = (await friend.page.evaluate(() => navigator.clipboard.readText())).match(/https?:\S+/)[0];
+    }
     await friend.ctx.close();
 
     const orig = await session(`${name}-back`, viewport, mobile);
@@ -108,6 +119,36 @@ for (const [name, viewport, mobile] of [
     assert.match(await orig.page.locator('#banner').textContent(), /Maya ranked this/);
     await orig.ctx.close();
   }
+}
+
+// Long items + a 40-item list render without overflow; axe finds no violations.
+{
+  const { ctx, page } = await session('long', { width: 360, height: 740 }, true);
+  await page.goto(base);
+  await page.locator('#change').click();
+  const items = ['Supercalifragilisticexpialidocious-and-then-some-more-words', 'A very long option name that goes on and on past the edge'];
+  for (let i = 3; i <= 40; i++) items.push(`Option number ${i}`);
+  await page.fill('#list-title', 'A really long list title that people might actually type in here');
+  await page.fill('#list-items', items.join('\n'));
+  assert.match(await page.locator('#list-help').textContent(), /40 items/);
+  await page.locator('#start').click();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+  assert.equal(overflow, false, 'horizontal overflow on long items');
+  await page.waitForTimeout(450);
+  await page.screenshot({ path: `${out}/long-duel.png` });
+  for (const view of ['duel', 'result']) {
+    if (view === 'result') {
+      await page.goto(base);
+      await page.locator('#change').click();
+      await page.locator('.chip').first().click();
+      await finishDuel(page);
+    }
+    await page.addScriptTag({ path: 'node_modules/axe-core/axe.min.js' });
+    const res = await page.evaluate(() => window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'best-practice'] }));
+    const v = res.violations.map((x) => `${x.id}: ${x.nodes.map((n) => n.target.join(' ')).join(', ')}`);
+    assert.deepEqual(v, [], `axe (${view}) violations:\n${v.join('\n')}`);
+  }
+  await ctx.close();
 }
 
 // Broken link falls back gracefully.

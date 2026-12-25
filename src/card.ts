@@ -55,7 +55,7 @@ export async function drawCard(opts: { title: string; ranking: string[]; pct?: n
   ctx.fillRect(M, y, W - M * 2, 4);
   y += 20;
 
-  const rows = opts.ranking.slice(0, opts.pct !== undefined ? 7 : 10);
+  const rows = opts.ranking.slice(0, opts.pct !== undefined ? 8 : 10);
   const rowH = opts.pct !== undefined ? 78 : 88;
   rows.forEach((item, i) => {
     const top = y + i * rowH;

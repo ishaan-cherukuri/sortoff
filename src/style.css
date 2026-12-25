@@ -575,3 +575,11 @@ dialog h2 {
     transition: none !important;
   }
 }
+
+.or {
+  font: 900 1.5rem/1 var(--display);
+  text-transform: uppercase;
+  border-top: 2px solid var(--ink);
+  padding-top: 14px;
+  margin: 0 0 12px;
+}

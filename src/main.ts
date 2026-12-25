@@ -283,7 +283,8 @@ async function saveImage() {
     await document.fonts.ready;
     const v = currentView;
     const pct = v.b ? Math.round(agreement(v.a, v.b).ratio * 100) : undefined;
-    const blob = await drawCard({ title: v.title, ranking: v.a, pct, names: v.b ? [v.aName, v.bName!] : undefined });
+    const aName = v.aName === 'you' ? (myName() ?? 'you') : v.aName;
+    const blob = await drawCard({ title: v.title, ranking: v.a, pct, names: v.b ? [aName, v.bName!] : undefined });
     const file = new File([blob], 'sortoff.png', { type: 'image/png' });
     if (navigator.canShare?.({ files: [file] }) && matchMedia('(pointer: coarse)').matches) {
       try {
@@ -340,7 +341,10 @@ function startFromEditor(e: Event) {
     itemsInput.focus();
     return;
   }
-  const title = titleInput.value.trim().slice(0, LIMITS.titleLen) || 'My list';
+  startList(titleInput.value.trim().slice(0, LIMITS.titleLen) || 'My list', items);
+}
+
+function startList(title: string, items: string[]) {
   run = newRun(title, items);
   history.replaceState(null, '', '/');
   save();
@@ -355,11 +359,7 @@ function buildPresets() {
     b.type = 'button';
     b.className = 'chip';
     b.textContent = p.title;
-    b.addEventListener('click', () => {
-      titleInput.value = p.title;
-      itemsInput.value = p.items.join('\n');
-      updateHelp();
-    });
+    b.addEventListener('click', () => startList(p.title, p.items));
     wrap.append(b);
   }
 }
