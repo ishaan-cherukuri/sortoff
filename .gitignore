@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.vercel/
+.env*
+.DS_Store
+*.log
+coverage/
+test-results/
+playwright-report/
+# locally installed agent skills
+.agents/
+.claude/
+skills-lock.json
