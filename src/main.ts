@@ -27,6 +27,7 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 let run: Run;
 let compareLink: Payload | null = null; // a link holding two finished rankings
+let previous: Run | null = null; // the run you just left, so Undo on bout 1 can bring it back
 
 // ---------- persistence ----------
 function save() {
@@ -99,7 +100,7 @@ function showDuel() {
   const total = s.asked + s.remaining;
   $('fill').style.transform = `scaleX(${s.asked / total})`;
   $('count').textContent = `Bout ${s.asked + 1} · up to ${s.remaining - 1} more`;
-  ($('undo') as HTMLButtonElement).disabled = s.asked === 0;
+  ($('undo') as HTMLButtonElement).disabled = s.asked === 0 && !previous;
 }
 
 function pick(side: 'left' | 'right') {
@@ -110,7 +111,13 @@ function pick(side: 'left' | 'right') {
 }
 
 function undo() {
-  if (!run.answers.length) return;
+  if (!run.answers.length) {
+    if (!previous) return;
+    run = previous;
+    previous = null;
+    save();
+    return showDuel();
+  }
   run.answers.pop();
   save();
   showDuel();
@@ -345,6 +352,7 @@ function startFromEditor(e: Event) {
 }
 
 function startList(title: string, items: string[]) {
+  previous = run;
   run = newRun(title, items);
   history.replaceState(null, '', '/');
   save();
@@ -413,6 +421,7 @@ $('name').addEventListener('change', () => {
   else localStorage.removeItem(NAME_KEY);
 });
 $('again').addEventListener('click', () => {
+  previous = compareLink ? null : run;
   if (compareLink) {
     const p = compareLink;
     run = newRun(p.t, p.r, { name: p.n, ranking: p.r }, '');

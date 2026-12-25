@@ -58,6 +58,11 @@ for (const [name, viewport, mobile] of [
   assert.match(await page.locator('#verdict').textContent(), /Undisputed/);
   await page.waitForTimeout(450); await page.screenshot({ path: `${out}/${name}-3-result.png`, fullPage: true });
 
+  // Rank Again, then Undo on bout 1 brings the finished ranking back.
+  await page.locator('#again').click();
+  await page.locator('#undo').click();
+  assert.ok(await page.locator('#result').isVisible(), 'undo should restore the previous result');
+
   // Reload resumes the finished run.
   await page.reload();
   assert.ok(await page.locator('#result').isVisible(), 'result should persist on reload');
